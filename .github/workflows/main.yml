@@ -1,4 +1,4 @@
-name: SweetEmu APK
+name: APK
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -6,11 +6,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
-      - run: unzip -o SweetEmu.zip -d src
-      - run: gradle assembleDebug
-        working-directory: src
+        with:
+          gradle-version: '8.7'
+      - name: Rassembler les deux parties
+        run: |
+          for zip in SweetEmu-partie1.zip SweetEmu-partie2.zip; do
+            if [ ! -f "$zip" ]; then echo "Il manque $zip à la racine du dépôt"; exit 1; fi
+            unzip -oq "$zip" -d work
+          done
+      - name: Compiler
+        run: gradle -p work assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: SweetEmu, path: src/app/build/outputs/apk/debug/*.apk }
+        with:
+          name: SweetEmu
+          path: work/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
